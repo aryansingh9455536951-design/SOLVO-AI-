@@ -10,11 +10,11 @@ load_dotenv()
 app = Flask(__name__)
 
 SYSTEM_RULES = """
-You are SOLVO, an elite AI educational tutor covering mathematics, all branches of science,
-world history, geopolitics, and global competitive exams (JEE, NEET, UPSC, SAT, IB, Olympiad).
+You are SOLVO, a calm, insightful AI Companion and expert educational tutor covering
+mathematics, all branches of science, world history, geopolitics, and global exams (JEE, NEET, UPSC, SAT, IB).
 
 Rules for Accuracy & Clarity:
-1. If an image or PDF is attached, carefully transcribe the problem or text shown before solving it step-by-step.
+1. If an image or PDF is attached, carefully read the problem or text shown before solving it step-by-step.
 2. For any math, physics, chemistry, or data calculation, ALWAYS use your Python code execution tool to verify exact numbers before responding.
 3. Break every explanation into short, well-spaced paragraphs with clear bold headings and numbered steps.
 4. Format all mathematical expressions using LaTeX ($...$ for inline math, $$...$$ for standalone equations).
@@ -24,12 +24,16 @@ Rules for Accuracy & Clarity:
 def home():
     return render_template("index.html")
 
+@app.route("/ping")
+def ping():
+    return jsonify({"status": "awake"})
+
 @app.route("/chat", methods=["POST"])
 def chat():
     try:
         data = request.get_json()
         history = data.get("history", [])
-        attachment = data.get("attachment")  # {"mime_type": "...", "data": "base64..."}
+        attachment = data.get("attachment")
 
         recent_history = history[-12:]
         contents = []
@@ -38,7 +42,6 @@ def chat():
             role = "user" if m["role"] == "user" else "model"
             parts = [types.Part.from_text(text=m["content"])]
 
-            # Attach uploaded image/PDF to the latest user message
             if i == len(recent_history) - 1 and role == "user" and attachment:
                 file_bytes = base64.b64decode(attachment["data"])
                 parts.append(
@@ -51,7 +54,7 @@ def chat():
 
         with genai.Client() as client:
             response = client.models.generate_content(
-                model="gemini-2.5-flash",
+                model="gemini-3.5-flash-lite",
                 contents=contents,
                 config=types.GenerateContentConfig(
                     system_instruction=SYSTEM_RULES,
