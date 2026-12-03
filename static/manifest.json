@@ -1,0 +1,15 @@
+{
+  "name": "SOLVO — AI Companion",
+  "short_name": "SOLVO",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#070709",
+  "theme_color": "#070709",
+  "icons": [
+    {
+      "src": "/static/logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

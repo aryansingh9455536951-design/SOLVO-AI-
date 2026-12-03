@@ -1,0 +1,12 @@
+<svg xmlns="http://w3.org" viewBox="0 0 120 120" width="120" height="120" fill="none">
+  <rect width="120" height="120" rx="28" fill="#070709"/>
+  <rect x="2" y="2" width="116" height="116" rx="26" stroke="rgba(255,255,255,0.18)" stroke-width="2"/>
+  <defs>
+    <linearGradient id="solvoGrad" x1="25" y1="20" x2="95" y2="100" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#8E8E98"/>
+    </linearGradient>
+  </defs>
+  <path d="M60 22C42 22 30 33 30 47C30 62 46 66 60 60C74 54 90 58 90 73C90 87 78 98 60 98C45 98 34 90 31 79" stroke="url(#solvoGrad)" stroke-width="7" stroke-linecap="round"/>
+  <path d="M89 41C86 30 75 22 60 22" stroke="rgba(255,255,255,0.45)" stroke-width="7" stroke-linecap="round"/>
+</svg>

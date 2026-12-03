@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SOLVO — AI Companion</title>
+  <link rel="icon" type="image/svg+xml" href="/static/logo.svg" />
+  <link rel="apple-touch-icon" href="/static/logo.svg" />
+  <link rel="manifest" href="/static/manifest.json" />
+  <link href="https://googleapis.com" rel="stylesheet">
+<script defer src="https://jsdelivr.net"></script>
+  <style>
+    :root { --bg: #070709; --white: #FFFFFF; --silver: #D4D4D8; --muted: #9A9AA0; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', sans-serif; }
+    html, body {
+      background-color: #070709;
+      background-image: radial-gradient(circle at 50% 0%, rgba(255,255,255,0.06) 0%, transparent 55%),
+                        radial-gradient(circle at 50% 100%, rgba(160,165,180,0.04) 0%, transparent 50%);
+      color: var(--white); min-height: 100dvh; display: flex; flex-direction: column; overflow-x: hidden;
+    }
+    #ambient-canvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+    .fade-1 { animation: fadeUp 0.7s ease forwards; }
+    .fade-2 { animation: fadeUp 0.85s ease 0.1s forwards; opacity: 0; }
+    .fade-3 { animation: fadeUp 0.9s ease 0.2s forwards; opacity: 0; }
+
+    header { position: relative; z-index: 10; display: flex; justify-content: center; padding: 24px 20px 12px; }
+    .brand { display: flex; align-items: center; gap: 12px; cursor: pointer; }
+    .brand svg { filter: drop-shadow(0 0 12px rgba(255,255,255,0.45)); }
+    .brand-title { font-size: 1.25rem; font-weight: 700; letter-spacing: 0.16em; line-height: 1.1; }
+    .brand-sub { font-size: 0.62rem; font-weight: 500; letter-spacing: 0.26em; color: var(--muted); margin-top: 3px; }
+
+    main {
+      position: relative; z-index: 10; flex: 1; width: 100%; max-width: 760px;
+      margin: 0 auto; padding: 0 20px 32px; display: flex; flex-direction: column; justify-content: center;
+    }
+    main.chat-active { justify-content: flex-end; }
+    .hero { text-align: center; margin-bottom: 32px; }
+    .hero.hidden, .chips.hidden { display: none; }
+    .sparkle { display: inline-flex; margin-bottom: 12px; filter: drop-shadow(0 0 10px rgba(255,255,255,0.6)); }
+    .micro { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.2em; color: var(--muted); margin-bottom: 12px; }
+    .hero h1 { font-size: clamp(1.65rem, 4vw, 2.35rem); font-weight: 600; margin-bottom: 12px; text-shadow: 0 0 28px rgba(255,255,255,0.14); }
+    .hero p { font-size: 0.96rem; font-style: italic; color: #B4B4BC; max-width: 480px; margin: 0 auto; }
+
+    .feed { display: none; flex-direction: column; gap: 18px; overflow-y: auto; max-height: calc(100dvh - 210px); padding: 12px 4px 24px; }
+    .feed.visible { display: flex; }
+    .msg { display: flex; flex-direction: column; max-width: 85%; animation: fadeUp 0.35s ease forwards; }
+    .msg.user { align-self: flex-end; }
+    .msg.ai { align-self: flex-start; }
+    .bubble { padding: 14px 18px; border-radius: 20px; font-size: 0.95rem; line-height: 1.6; backdrop-filter: blur(14px); }
+    .msg.user .bubble { background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.18); border-bottom-right-radius: 6px; }
+    .msg.ai .bubble { background: rgba(18,18,22,0.75); border: 1px solid rgba(255,255,255,0.1); color: var(--silver); border-bottom-left-radius: 6px; }
+
+    .pill {
+      display: flex; align-items: center; gap: 10px; background: rgba(20,20,25,0.6);
+      backdrop-filter: blur(16px); border: 1px solid rgba(255,255,255,0.12); border-radius: 999px;
+      padding: 8px 10px 8px 20px; box-shadow: 0 8px 32px rgba(0,0,0,0.6); transition: 0.25s ease;
+    }
+    .pill:focus-within { border-color: rgba(255,255,255,0.35); box-shadow: 0 0 28px rgba(255,255,255,0.12); }
+    #chat-input { flex: 1; background: transparent; border: none; outline: none; color: var(--white); font-size: 0.96rem; min-width: 0; }
+    #chat-input::placeholder { color: var(--muted); }
+    .actions { display: flex; align-items: center; gap: 6px; }
+    .icon-btn {
+      width: 36px; height: 36px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+      background: transparent; color: var(--silver); border: 1px solid transparent; cursor: pointer; transition: 0.2s ease;
+    }
+    .icon-btn.outline { border-color: rgba(255,255,255,0.16); }
+    .icon-btn:hover { background: rgba(255,255,255,0.1); color: #fff; border-color: rgba(255,255,255,0.3); }
+    .send-btn {
+      width: 38px; height: 38px; border-radius: 50%; border: none;
+      background: linear-gradient(135deg, #FFFFFF 0%, #D4D4D8 100%); color: #070709;
+      display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+      box-shadow: 0 0 16px rgba(255,255,255,0.25); transition: 0.2s ease;
+    }
+    .send-btn:hover { transform: scale(1.06); box-shadow: 0 0 22px rgba(255,255,255,0.45); }
+
+    .chips { display: flex; justify-content: center; gap: 10px; margin-top: 16px; overflow-x: auto; padding: 4px 2px 8px; scrollbar-width: none; }
+    .chips::-webkit-scrollbar { display: none; }
+    @media (max-width: 640px) { .chips { justify-content: flex-start; } }
+    .chip {
+      flex-shrink: 0; background: rgba(20,20,25,0.55); backdrop-filter: blur(12px);
+      border: 1px solid rgba(255,255,255,0.1); color: var(--silver);
+      padding: 8px 15px; border-radius: 999px; font-size: 0.83rem; cursor: pointer; transition: 0.22s ease;
+    }
+    .chip:hover { background: rgba(255,255,255,0.1); border-color: rgba(255,255,255,0.28); color: #fff; transform: translateY(-1px); }
+  </style>
+</head>
+<body>
+  <canvas id="ambient-canvas"></canvas>
+
+  <header class="fade-1">
+    <div class="brand" onclick="resetChat()" title="New Session">
+      <svg width="32" height="32" viewBox="0 0 36 36" fill="none">
+        <path d="M18 4C11.5 4 7 8 7 13C7 18.5 13 20 18 18C23 16 29 17.5 29 23C29 28 24.5 32 18 32C12.5 32 8.5 29 7.5 25" stroke="url(#g)" stroke-width="2.5" stroke-linecap="round"/>
+        <path d="M28.5 11C27.5 7 23.5 4 18 4" stroke="rgba(255,255,255,0.4)" stroke-width="2.5" stroke-linecap="round"/>
+        <defs><linearGradient id="g" x1="7" y1="4" x2="29" y2="32" gradientUnits="userSpaceOnUse"><stop stop-color="#FFF"/><stop offset="1" stop-color="#8E8E98"/></linearGradient></defs>
+      </svg>
+      <div><div class="brand-title">SOLVO</div><div class="brand-sub">AI COMPANION</div></div>
+    </div>
+  </header>
+
+  <main id="stage">
+    <section id="hero" class="hero fade-2">
+      <div class="sparkle"><svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M12 2L14.2 9.8L22 12L14.2 14.2L12 22L9.8 14.2L2 12L9.8 9.8L12 2Z" fill="#FFF"/></svg></div>
+      <div class="micro">GRATITUDE</div>
+      <h1>What are you grateful for today?</h1>
+      <p id="quote">“Gratitude turns what we have into enough.”</p>
+    </section>
+
+    <div id="feed" class="feed"></div>
+
+    <section class="fade-3">
+      <form id="form" class="pill">
+        <input type="text" id="chat-input" placeholder="Ask Solvo anything... ✨" autocomplete="off" />
+        <input type="file" id="picker" hidden />
+        <div class="actions">
+          <button type="button" id="attach" class="icon-btn outline" title="Attach"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
+          <button type="button" id="mic" class="icon-btn" title="Voice"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/></svg></button>
+          <button type="submit" class="send-btn" title="Send"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg></button>
+        </div>
+      </form>
+      <div id="chips" class="chips">
+        <button type="button" class="chip" data-p="Help me reflect on three things I can be grateful for today.">✨ Today's gratitude</button>
+        <button type="button" class="chip" data-p="Guide me through a calm 2-minute morning reflection.">🌿 Morning reflection</button>
+        <button type="button" class="chip" data-p="Help me solve a complex math or science problem step-by-step.">💡 Solve a problem</button>
+        <button type="button" class="chip" data-p="Let's have an insightful conversation about history or science.">💭 Chat with Solvo</button>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
